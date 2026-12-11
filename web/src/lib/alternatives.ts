@@ -84,7 +84,7 @@ export const ALTERNATIVES: Alternative[] = [
       { label: 'Autofill', jobly: ['yes', 'Apply queue and apply assist; tested on Greenhouse, Lever, Ashby and Workday'], them: ['yes', 'Greenhouse, Lever, Ashby, Workday and more'] },
       { label: 'Fills a queue of jobs for you', jobly: ['yes', 'Free; stops before Submit'], them: ['part', 'Autopilot on the paid plan'] },
       { label: 'Application tracker', jobly: ['part', 'A list of saved and applied jobs; a full board is coming back later'], them: ['yes', 'Tracks your applications'] },
-      { label: 'Resume and cover letters', jobly: ['yes', '8 resume templates with an ATS check, 4 letter designs, tailored to a job without AI; optional AI'], them: ['yes', 'Resumes, cover letters and answers (paid AI)'] },
+      { label: 'Resume and cover letters', jobly: ['yes', '9 resume templates with an ATS check, 4 letter designs, tailored to a job without AI; optional AI'], them: ['yes', 'Resumes, cover letters and answers (paid AI)'] },
       { label: 'Job alerts from career pages', jobly: ['yes', 'Every 60 to 90 minutes'], them: ['part', 'Job matches, not its focus'] },
       { label: 'Account', jobly: ['yes', 'None needed'], them: ['part', 'Account needed'] },
       { label: 'Page access', jobly: ['yes', 'The tab you click on, or only the job sites in your queue'], them: ['part', 'Reads application pages to fill them'] },

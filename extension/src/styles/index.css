@@ -536,7 +536,7 @@ fieldset.card.stack > legend { margin-bottom: 0; }
 @media (max-width: 560px) { .rq-body { padding-left: var(--space-3); } }
 .rv-all { list-style: none; padding: 0; margin: var(--space-2) 0 0; display: flex; flex-direction: column; gap: 4px; }
 .rv-all li.ok { color: var(--muted-foreground); }
-.rv-templates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); }
+.rv-templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
 .rv-tpl { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: inherit; }
 .rv-thumb { display: block; position: relative; aspect-ratio: 816 / 1056; max-width: 100%; overflow: hidden; background: #fff; border: 1px solid var(--border); border-radius: var(--radius); }
 .rv-thumb > .resume { position: absolute; top: 0; left: 0; width: 816px; min-height: 1056px; transform: scale(0.096); transform-origin: 0 0; pointer-events: none; }

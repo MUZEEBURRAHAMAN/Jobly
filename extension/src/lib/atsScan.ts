@@ -23,7 +23,8 @@ const EMAIL = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+?\d[\s().-]{0,2}){7,15}/;
 const MONTH = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
 const YEAR = '(?:19|20)\\d{2}';
-const DATE_RANGE = new RegExp(`(?:${MONTH}\\s+)?${YEAR}\\s*(?:[–—-]|to)\\s*(?:present|current|now|(?:${MONTH}\\s+)?${YEAR})`, 'i');
+// "Aug 2015 – Present", "2019 – 2022" or "07/2019 – 03/2022"
+const DATE_RANGE = new RegExp(`(?:${MONTH}\\s+|\\d{1,2}/)?${YEAR}\\s*(?:[–—-]|to)\\s*(?:present|current|now|(?:${MONTH}\\s+|\\d{1,2}/)?${YEAR})`, 'i');
 const headOf = (line: string) => Object.keys(HEADS).find((k) => HEADS[k].test(line.replace(/[:\s]+$/, '').trim())) ?? null;
 
 export function atsScan(text: string, opts: { singleColumn?: boolean; roles?: number } = {}): AtsScan {

@@ -15,6 +15,7 @@ export const TEMPLATES = [
   { id: 'accent', label: 'Accent', hint: 'A colour bar down the left edge and accent headings.' },
   { id: 'compact', label: 'Compact', hint: 'Tighter spacing to fit more on one page.' },
   { id: 'minimal', label: 'Minimal', hint: 'Plain and quiet, lots of white space.' },
+  { id: 'designer', label: 'Designer', hint: 'Serif, name and role on the left, contact and links on the right, light section headings, company and place on one line. Made for design and product roles.' },
 ] as const;
 export type TemplateId = (typeof TEMPLATES)[number]['id'];
 /** Template ids that were renamed: the old two-column Sidebar is now Accent. */
@@ -29,10 +30,14 @@ export const accentColor = (a: AccentId) => ACCENTS.find((x) => x.id === a)?.col
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
 const range = (start: string, end: string, current = false) => [monthLabel(start), monthLabel(end, current)].filter(Boolean).join(' – ');
+/** "09/2025 – 12/2025": the numeric dates the Designer template uses. */
+const numMonth = (v: string, current = false) => (current ? 'Present' : /^(\d{4})-(\d{2})$/.test(v) ? `${v.slice(5, 7)}/${v.slice(0, 4)}` : v);
+const numRange = (start: string, end: string, current = false) => [numMonth(start), numMonth(end, current)].filter(Boolean).join(' – ');
 
 /** Stylesheet per template; scoped under .resume so it never leaks into the app. */
 export function resumeCss(t: TemplateId, accent: AccentId = 'black'): string {
   const a = accentColor(accent);
+  const link = accent === 'black' ? '#1d4ed8' : a;  // Designer: links in blue, or the accent
   const base = `.resume{--a:${a};color:#18181b;background:#fff;font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;line-height:1.4;padding:40px 48px;box-sizing:border-box}
 .resume *{box-sizing:border-box}.resume h1{margin:0;font-size:22pt;line-height:1.1;color:inherit;font-family:inherit;font-weight:bold}.resume .contact{margin:6px 0 0;color:#3f3f46;font-size:9.5pt}
 .resume .contact a{color:inherit;text-decoration:none}.resume h2{color:inherit;font-family:inherit;font-weight:bold;margin:18px 0 6px;font-size:11pt;text-transform:uppercase;letter-spacing:.06em}
@@ -55,6 +60,14 @@ export function resumeCss(t: TemplateId, accent: AccentId = 'black'): string {
     accent: `.resume{border-left:10px solid var(--a);padding-left:42px}.resume h1{font-size:24pt;color:var(--a)}.resume h2{display:flex;align-items:center;gap:8px;color:var(--a)}
 .resume h2::before{content:"";width:8px;height:8px;background:var(--a);flex:none}`,
     compact: `.resume{font-size:9.5pt;padding:28px 34px;line-height:1.3}.resume h1{font-size:18pt;color:var(--a)}.resume h2{margin:12px 0 4px;font-size:10pt;border-bottom:1px solid #d4d4d8;color:var(--a)}.resume .item{margin-bottom:6px}`,
+    designer: `.resume{font-family:'Times New Roman',Times,Georgia,serif;font-size:10.5pt;line-height:1.3;padding:36px 46px;color:#18181b}
+.resume header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px}.resume h1{font-size:20pt;text-transform:uppercase;letter-spacing:.01em}
+.resume .headline{color:#3f3f46;font-weight:bold;margin-top:4px}.resume .contact{margin:2px 0 0;text-align:right;line-height:1.45;color:#3f3f46}.resume .contact span{display:block}
+.resume .contact a{color:${link};text-decoration:underline;text-underline-offset:2px}.resume .summary{color:#3f3f46;margin-top:16px;padding-bottom:12px;border-bottom:1.5px solid #71717a}
+.resume h2{font-weight:normal;text-transform:uppercase;letter-spacing:.01em;font-size:13pt;color:#3f3f46;margin:14px 0 6px;padding-top:8px;border-top:1px solid #a1a1aa}.resume .summary + h2{border-top:0;padding-top:10px}
+.resume .item{margin:0 0 9px}.resume .what{font-weight:normal}.resume .what b{font-weight:bold;color:#18181b}.resume .when{color:#3f3f46}.resume .role{display:flex;justify-content:space-between;gap:12px;color:#18181b}
+.resume ul{margin:3px 0 0;padding-left:46px;list-style:disc}.resume li{margin:1px 0;color:#3f3f46;padding-left:4px}.resume li b{color:#18181b}.resume .note{color:#52525b}
+.resume .lines p{margin:1px 0;color:#3f3f46}.resume .lines b{color:#18181b}.resume .links a{color:${link};text-decoration:underline}`,
     minimal: `.resume h1{font-weight:normal;letter-spacing:-.01em}.resume h2{font-weight:normal;color:var(--a);letter-spacing:.12em;font-size:9.5pt}.resume .what{font-weight:600}`,
   };
   // Scoped to this template's class, so several templates can be on one page (the gallery thumbnails)
@@ -118,12 +131,31 @@ export function resumeHtml(p: Profile, t: TemplateId = 'modern'): string {
     const header = `<header><h1>${x.name}</h1>${x.headline ? `<p class="headline">${x.headline}</p>` : ''}${x.contact.length ? `<p class="contact">${x.contact.join(' | ')}</p>` : ''}</header>`;
     return `<div class="resume r-engineer">${header}${summary}${sec('Work Experience', x.work)}${sec('Technical Skills', x.skills)}${sec('Projects', x.projects)}${sec('Achievements', x.achievements)}${sec('Education', x.education)}</div>`;
   }
+  if (t === 'designer') return designerHtml(p, x, sec);
   const contact = t === 'bold' ? `<div class="contact">${x.contact.map((c) => `<span>${c}</span>`).join('')}</div>` : x.contact.length ? `<p class="contact">${x.contact.join(' · ')}</p>` : '';
   const header = t === 'bold'
     ? `<header><div><h1>${x.name}</h1>${x.headline ? `<p class="headline">${x.headline}</p>` : ''}</div>${contact}</header>`
     : `<header><h1>${x.name}</h1>${x.headline ? `<p class="headline">${x.headline}</p>` : ''}${contact}</header>`;
   const body = summary + sec('Experience', x.work) + sec('Projects', x.projects) + sec('Education', x.education) + sec('Skills', x.skills) + sec('Achievements', x.achievements);
   return `<div class="resume r-${t}">${header}${t === 'executive' ? `<div class="body">${body}</div>` : body}</div>`;
+}
+
+/** Designer: name and role on the left, contact on the right; company and place on one line, role and dates on the next. */
+function designerHtml(p: Profile, x: Parts, sec: (title: string, body: string) => string): string {
+  const list = (items: string[]) => (items.length ? `<ul>${items.map((b) => `<li>${rich(b)}</li>`).join('')}</ul>` : '');
+  const links = [p.portfolio, p.website, p.linkedin, p.github].map((u) => ({ u, href: linkOrNull(u) })).filter((l) => l.href).map((l) => `<a href="${esc(l.href!)}">${esc(shortUrl(l.u))}</a>`);
+  const contact = [[p.email, p.phone].filter(Boolean).map(esc).join(' | '), links.join(' | ')].filter(Boolean);
+  const headline = [p.headline.trim(), p.location.trim()].filter(Boolean).map(esc).join(' | ');  // "Product Designer | Bengaluru, India"
+  const header = `<header><div><h1>${x.name}</h1>${headline ? `<p class="headline">${headline}</p>` : ''}</div>${contact.length ? `<div class="contact">${contact.map((c) => `<span>${c}</span>`).join('')}</div>` : ''}</header>`;
+  const row = (left: string, right: string, cls = 'row') => `<div class="${cls}"><span class="what">${left}</span><span class="when">${right}</span></div>`;
+  const work = p.work.map((w) => `<div class="item">${row(`<b>${esc(w.company || 'Company')}</b>`, esc(w.location))}${row(esc(w.title), esc(numRange(w.start, w.end, w.current)), 'role')}${list(richBullets(w.bullets))}</div>`).join('');
+  const projects = (p.projects ?? []).filter((y) => y.name.trim()).map((y) => {
+    const href = linkOrNull(y.link);
+    return `<div class="item">${row(`<b>${esc(y.name)}</b>${y.tech ? ` <span class="note">(${esc(y.tech)})</span>` : ''}`, href ? `<span class="links"><a href="${esc(href)}">${esc(shortUrl(y.link))}</a></span>` : '')}${list(richBullets(y.bullets))}</div>`;
+  }).join('');
+  const education = p.education.map((e) => `<div class="item edu">${row(`<b>${esc(e.school || 'School')}</b>`, esc(e.location ?? ''))}${row(esc([e.degree, e.field].filter(Boolean).join(', ')), esc(numRange(e.start, e.end)), 'role')}${e.grade ? `<p class="note">${esc(e.grade)}</p>` : ''}</div>`).join('');
+  const summary = x.summary ? `<p class="summary">${x.summary}</p>` : '';
+  return `<div class="resume r-designer">${header}${summary}${sec('Work Experience', work)}${sec('Projects', projects)}${sec('Education', education)}${sec('Skills', x.skills)}${sec('Achievements', x.achievements)}</div>`;
 }
 
 /** A Word-compatible file: Word opens HTML saved with the .doc extension and keeps the styling. */

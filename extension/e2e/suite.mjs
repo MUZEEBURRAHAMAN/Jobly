@@ -493,7 +493,7 @@ await step('profile, copy kit, resume, cover letter, backup, sync', async () => 
   // resume
   await d.getByRole('button', { name: /^Resume/ }).click(); await d.locator('.resume-print .resume h1').waitFor({ timeout: 5000 });
   ok((await d.locator('.resume-print .resume h1').innerText()) === 'Ada Lovelace' && await d.locator('.resume-print .resume li', { hasText: 'Built the design system' }).count() === 1, 'the resume preview is built from the profile');
-  ok(await d.locator('.rv-thumb .resume').count() === 8 && await d.getByRole('tab', { name: 'Design' }).getAttribute('aria-selected') === 'true', 'the Resume page opens on Design, with all 8 templates first (your own resume in each)');
+  ok(await d.locator('.rv-thumb .resume').count() === 9 && await d.getByRole('tab', { name: 'Design' }).getAttribute('aria-selected') === 'true', 'the Resume page opens on Design, with all 9 templates first (your own resume in each)');
   await d.getByRole('radio', { name: 'Classic', exact: true }).click(); await sleep(300); ok((await store('resumeSettings'))?.template === 'classic' && (await store('resumeTemplate')) === 'classic', 'the chosen template is remembered');
   ok(await d.evaluate(() => getComputedStyle(document.querySelector('.resume-print .resume')).fontFamily.includes('Georgia')), 'the Classic template applies its own styles (constructed stylesheet, no inline <style>)');
   await d.getByRole('radio', { name: 'Navy' }).click(); await sleep(200);
@@ -509,12 +509,12 @@ await step('profile, copy kit, resume, cover letter, backup, sync', async () => 
   ok(fields.length === 6 && /^Name \| Detected/.test(fields[0]) && /Experience \| Section found, no dated positions/.test(fields.join('\n')) && /Skills \| Only 4 skills/.test(fields.join('\n')) && /Layout \| Single column/.test(fields.join('\n')), `the ATS check reads the page text: name found, the undated role and short skills list flagged (${fields.join(' ; ')})`);
   // Every template reads cleanly: name first, single column, the same fields found
   const perTemplate = [];
-  for (const t of ['Modern', 'Engineer', 'Classic', 'Bold', 'Executive', 'Accent', 'Compact', 'Minimal']) {
+  for (const t of ['Modern', 'Engineer', 'Classic', 'Bold', 'Executive', 'Accent', 'Compact', 'Minimal', 'Designer']) {
     await d.getByRole('tab', { name: 'Design' }).click(); await d.getByRole('radio', { name: t, exact: true }).click(); await sleep(250);
     await d.getByRole('tab', { name: /^Score & ATS/ }).click(); const f = await ats();
     if (!/^Name \| Detected/.test(f[0]) || !/Layout \| Single column/.test(f.join('\n')) || f.join('\n') !== fields.join('\n')) perTemplate.push(t);
   }
-  ok(perTemplate.length === 0, `all 8 templates read the same to an ATS: name first, one column (${perTemplate.join(', ') || 'none differ'})`);
+  ok(perTemplate.length === 0, `all 9 templates read the same to an ATS: name first, one column (${perTemplate.join(', ') || 'none differ'})`);
   await d.getByRole('tab', { name: 'Design' }).click(); await d.getByRole('radio', { name: 'Classic', exact: true }).click(); await sleep(300);
   // Clean PDF: zero page margin (Chrome then prints no header or footer), one page, the file named after you
   const printed = await d.evaluate(() => new Promise((res) => { window.print = () => res({ css: [...document.head.querySelectorAll('style')].map((x) => x.textContent).join('\n'), title: document.title }); document.querySelector('.rv-head .btn:not(.btn-outline)').click(); }));
