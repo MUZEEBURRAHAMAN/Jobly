@@ -137,7 +137,8 @@ function start() {
     return true;
   };
   /** A page that wants to check the visitor is human (bot protection): the user takes over; Jobly never gets around it. */
-  const blockedPage = (): boolean => /access (is )?(temporarily )?restricted|unusual activity from your (device|network)|verify (that )?you are (a )?human|are you a robot|checking your browser|access denied/i
+  // DataDome (SmartRecruiters and others) shows its whole check inside a frame, leaving this page with no text
+  const blockedPage = (): boolean => !!document.querySelector('iframe[src*="captcha-delivery.com/captcha"]') || /access (is )?(temporarily )?restricted|unusual activity from your (device|network)|verify (that )?you are (a )?human|are you a robot|checking your browser|access denied/i
     .test((document.body?.innerText || '').slice(0, 3000));
   /** A sign-in or create-account page (Workday and others ask for one before their form). */
   const signInPage = (): boolean => {

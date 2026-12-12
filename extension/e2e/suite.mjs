@@ -991,16 +991,20 @@ await step('apply queue: a form that takes the file and clears it is filled once
       const box = () => { const up = document.getElementById('up'); up.innerHTML = '<label>Resume <input type="file"></label>';
         up.querySelector('input').onchange = () => { window.uploads++; setTimeout(box, 100); }; };
       box(); setInterval(() => { document.getElementById('tick').innerHTML = '<i>' + Date.now() + '</i>'; }, 1500);</script></body></html>`;
-  await h.ctx.route('https://apply.example.test/**', (r) => r.fulfill({ contentType: 'text/html', body: page }));
+  // A bot check that lives entirely in a frame (DataDome, as on SmartRecruiters): nothing to read on the page itself
+  await h.ctx.route('https://apply.example.test/**', (r) => r.fulfill({ contentType: 'text/html', body: r.request().url().endsWith('/guard')
+    ? '<html><body><iframe src="https://geo.captcha-delivery.com/captcha/?x=1"></iframe></body></html>' : page }));
+  await h.ctx.route('https://geo.captcha-delivery.com/**', (r) => r.fulfill({ contentType: 'text/html', body: '<p>Access is temporarily restricted</p>' }));
   const now = new Date().toISOString();
   await h.sw.evaluate((d) => chrome.storage.local.set(d), {
     profiles: [{ id: 'p1', label: 'Design', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '', location: '', headline: '', summary: '', linkedin: '', github: '', portfolio: '', website: '', work_authorization: '', needs_sponsorship: '', years_experience: '', salary_expectation: '', notice_period: '', skills: '', work: [], education: [], updated_at: now }],
     activeProfileId: 'p1', resumeFile: { p1: { name: 'ada.pdf', type: 'application/pdf', size: 20, data: 'data:application/pdf;base64,JVBERi0xLjQK' } },
-    applyQueue: [{ id: 'q1', url: 'https://apply.example.test/loop', title: 'Designer', company: 'Initech', location: '', state: 'queued', note: '', needs: [], filled: 0, tabId: null, added_at: now, updated_at: now }],
+    applyQueue: [{ id: 'q1', url: 'https://apply.example.test/loop', title: 'Designer', company: 'Initech', location: '', state: 'queued', note: '', needs: [], filled: 0, tabId: null, added_at: now, updated_at: now },
+      { id: 'q2', url: 'https://apply.example.test/guard', title: 'Engineer', company: 'Hooli', location: '', state: 'queued', note: '', needs: [], filled: 0, tabId: null, added_at: now, updated_at: now }],
   });
   const d = await open(h, 'options.html', { width: 1280, height: 900 });
   await d.goto(`chrome-extension://${h.id}/options.html#applications`); await d.getByRole('heading', { name: 'Applications' }).waitFor({ timeout: 8000 });
-  await d.getByRole('button', { name: 'Start 1 application' }).click();
+  await d.getByRole('button', { name: 'Start 2 applications' }).click();
   const end = Date.now() + 30000; while (Date.now() < end && !['review', 'needs-input'].includes((await store('applyQueue'))[0].state)) await sleep(300);
   const tab = (await h.ctx.pages()).find((p) => p.url().endsWith('/loop'));
   await sleep(8000);
@@ -1009,6 +1013,9 @@ await step('apply queue: a form that takes the file and clears it is filled once
   ok(uploads >= 1 && uploads <= 2, `the resume is attached once, not over and over (${uploads} uploads)`);
   ok(q.state === 'needs-input' && await tab.inputValue('#fn') === 'Ada', `the queue settles and waits for you (${q.state})`);
   ok(q.needs.length === 1 && q.needs[0] === 'I agree to the privacy notice', `a question is named without icon text, and consent is left to you (${q.needs.join(' | ')})`);
+  const end2 = Date.now() + 20000; while (Date.now() < end2 && (await store('applyQueue'))[1].state !== 'needs-input') await sleep(300);
+  const g = (await store('applyQueue'))[1];
+  ok(g.state === 'needs-input' && /check you.re human/.test(g.note), `a framed human check is handed to you, not reported as "no form" (${g.state}: ${g.note})`);
   await h.ctx.close();
 });
 
