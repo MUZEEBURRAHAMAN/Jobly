@@ -85,6 +85,11 @@ function start() {
   let autoTimer = 0;
   let resumeName = '';
   let misses = 0;
+  const attempts = new Map<string, number>();   // how often each question was filled, so a page can't make Jobly loop
+  let seenControls = new WeakSet<Element>();    // the controls on the page at the last read
+  const CONTROLS = 'input:not([type=hidden]), textarea, select';
+  /** The same question keeps the same key across reads of a page (field ids don't). */
+  const keysOf = () => { const n = new Map<string, number>(); return new Map(answers.map((a) => { const base = `${a.kind}:${a.label}`; const i = n.get(base) ?? 0; n.set(base, i + 1); return [a, `${base}:${i}`]; })); };
   const report = (state: 'reading' | 'filling' | 'needs-input' | 'review' | 'stopped', note = '') => {
     if (!autoId) return;
     const needs = answers.filter((a) => !a.value && !a.filled && (a.required || a.kind === 'custom')).map((a) => a.label || 'Unlabelled question');
@@ -200,6 +205,7 @@ function start() {
     if (auto) { const saved = await remember(); if (saved) message = `Saved ${saved} answer${saved === 1 ? '' : 's'} for next time.`; }
     let fields: ScannedField[] = [];
     try { fields = scanForm().fields; } catch { fields = []; }
+    seenControls = new WeakSet(document.querySelectorAll(CONTROLS));
     const r = await send<{ error?: string; profileLabel?: string; answers?: AssistAnswer[] }>({ type: 'ASSIST_PROPOSE', fields, job: { title: job.title, company: job.company, url: location.href } });
     busy = false;
     if (!r || r.error === 'no-profile') { answers = []; profileLabel = ''; render('no-profile'); return; }
@@ -257,6 +263,12 @@ function start() {
       return;
     }
     for (const a of answers) if (a.value && !a.filled && !currentValue(a)) a.include = true; else if (currentValue(a)) a.include = false;  // never overwrite what's on the page
+    // A file the site took and cleared is not sent again; a box the site keeps emptying is left to the user
+    for (const [a, key] of keysOf()) {
+      const tries = attempts.get(key) ?? 0;
+      if (!a.include || !tries) continue;
+      if (a.kind === 'file') { a.include = false; a.filled = true; } else if (tries >= 2) { a.include = false; a.value = ''; }
+    }
     if (answers.some((a) => a.value && !a.filled && a.include)) {
       report('filling'); await fill();
       // Did the page keep what was filled? Some re-render a moment later; fill those again, once
@@ -278,6 +290,8 @@ function start() {
     let resume: ResumePayload | null = null;
     if (chosen.some((a) => a.kind === 'file')) resume = (await send<{ resume: ResumePayload | null }>({ type: 'ASSIST_RESUME' }))?.resume ?? null;
     if (resume) resumeName = resume.name;
+    const keys = keysOf();
+    for (const a of chosen) attempts.set(keys.get(a)!, (attempts.get(keys.get(a)!) ?? 0) + 1);
     const items: FillItem[] = chosen.map((a) => ({ id: a.id, kind: a.kind as FillItem['kind'], value: a.value }));
     const out = await fillForm(items, resume);
     void send({ type: 'ASSIST_USED', keys: chosen.map((a) => a.savedKey).filter(Boolean) });
@@ -357,7 +371,8 @@ function start() {
   const observer = new MutationObserver(() => {
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
-      const fresh = Array.from(document.querySelectorAll('input:not([type=hidden]), textarea, select')).some((n) => !n.closest('[data-jobly-field]') && !(n as HTMLElement).hasAttribute('data-jobly-field') && (n as HTMLElement).offsetParent !== null);
+      // Only controls added since the last read; ones the reader skipped then are not news
+      const fresh = Array.from(document.querySelectorAll(CONTROLS)).some((n) => !seenControls.has(n) && (n as HTMLElement).offsetParent !== null);
       const gone = [...scannedIds].some((id) => !fieldEl(id));
       if (fresh || gone) { message = ''; void scan(true); }
     }, 700);
@@ -382,7 +397,7 @@ function start() {
   // The user answered questions in Jobly's Applications page, or signed in: read the form again and fill
   try {
     chrome.runtime.onMessage.addListener((m: { type?: string; id?: string }) => {
-      if (m?.type === 'JOBLY_REFILL' && autoId && m.id === autoId) { message = ''; void scan(true); }
+      if (m?.type === 'JOBLY_REFILL' && autoId && m.id === autoId) { message = ''; attempts.clear(); void scan(true); }
     });
   } catch { /* not in an extension context (tests) */ }
   if (autoId) panel.classList.add('min');

@@ -25,7 +25,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      deploy: ${{ steps.age.outputs.deploy }}
+    steps:
+      - id: age
+        env:
+          EVENT: ${{ github.event_name }}
+          DATA_URL: ${{ vars.JOBS_DATA_URL || 'https://jobly-data.pages.dev' }}
+        run: |
+          # The crawl workflow also ends "successfully" when it skipped: then there is nothing new to bake into the pages
+          made=$(curl -fsS --max-time 30 "$DATA_URL/v1/meta.json?t=$(date +%s)" | jq -r .generated_at || true)
+          age=$(( $(date +%s) - $(date -d "${made:-1970-01-01}" +%s 2>/dev/null || echo 0) ))
+          if [ "$EVENT" = workflow_run ] && [ "$age" -gt 2400 ]; then deploy=false; else deploy=true; fi
+          echo "deploy=$deploy" >> "$GITHUB_OUTPUT"
+
   deploy:
+    needs: fresh
+    if: needs.fresh.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:

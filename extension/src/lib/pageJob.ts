@@ -53,7 +53,7 @@ export function extractJobFromPage(): PageJob {
   const h1 = (document.querySelector('h1')?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const site = document.querySelector('meta[property="og:site_name"]')?.getAttribute('content') ?? '';
   const parts = document.title.split(/\s[-|–@]\s|\sat\s/).map((s) => s.trim()).filter(Boolean);
-  return { found: false, title: (h1 || parts[0] || document.title).slice(0, 200), company: (site || parts[1] || location.hostname.replace(/^www\./, '')).slice(0, 120), location: '', datePosted: '', employmentType: '', salary: '', url,
+  return { found: false, title: (h1 || parts[0] || document.title).slice(0, 200), company: (site || (parts[1] ?? '').replace(/^(jobs|careers) at\b\s*/i, '') || location.hostname.replace(/^www\./, '')).slice(0, 120), location: '', datePosted: '', employmentType: '', salary: '', url,
     description: (document.querySelector('main')?.textContent ?? document.body.innerText ?? '').replace(/\s+/g, ' ').slice(0, 20000) };
 }
 

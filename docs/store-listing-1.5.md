@@ -1,8 +1,8 @@
 # Chrome Web Store: Jobly 1.5.0
 
-Everything to paste into the Chrome Web Store developer dashboard, tab by tab. Version 1.5.0 replaces the 1.4.0 packet. If 1.4.0 is still in review, upload 1.5.0 as the next version; if 1.4.0 was never submitted, submit 1.5.0 instead.
+Everything to paste into the Chrome Web Store developer dashboard, tab by tab. The public listing still shows 0.1.0 (checked 2026-12-12), which finds no jobs. Upload 1.5.0 and replace every text and image below; nothing from the old listing should stay.
 
-## What changed from 1.4
+## What is new in 1.5
 
 - **Apply queue (new Applications page).** Add jobs to a queue. Press Start and Jobly opens each one in a background tab. It presses the page's own Apply link if the form is behind it, then fills the form from the profile, the resume file and saved answers. It lists the questions it couldn't answer under "Needs your input" and stops. The user checks the form and presses Submit, and the job moves to Applied. Jobly never presses Submit or Next, never signs in, and never creates accounts on hiring sites.
 - **Site access only when asked.** The queue needs to open the job sites in it. Chrome asks for access to just those sites when the user presses Start. This is the new optional `https://*/*` host permission; nothing is granted at install.
@@ -10,16 +10,16 @@ Everything to paste into the Chrome Web Store developer dashboard, tab by tab. V
 - **Follow-ups.** Saved › Applied shows which applications are due a follow-up (7 days after applying, then 7 days after each one), with a ready message to copy.
 - **Cover letter designs.** Letterhead, Sidebar, Banner and Plain, filled from the profile and the job (impact numbers, strengths, "where I could contribute"), saved as a designed PDF.
 - **Apply queue on real hiring systems.** It gets past a hiring system's choice box ("Apply manually"), hands sign-in and "check you're human" pages to the user, and keeps what it filled on pages that rebuild themselves. Tested on Greenhouse, Lever, Ashby and Workday forms.
-- **New Jobs page.** Filter pills, cleaner job cards with "Add to queue", and the chosen job open in a panel beside the list, with fit, details and the full description.
+- **New Jobs page.** Filter pills, full-width job cards with "Add to queue", and a side panel for the chosen job with fit, details and the full description.
 - **Resume.**
   - Recruiter questions (new Questions tab): ten questions a recruiter would ask (what you built, what you figured out, a decision you owned, people you hired or mentored, a fix under pressure, a side project people use). Each answer, in the user's own words, becomes one resume line placed first in its role. Jobly drops the "I" and starts with the verb; it never adds a fact or a number.
   - The score has a sixth part, Stands out: a specific first line, no borrowed phrases ("drove efficiency", "aligned stakeholders"), proof the work exists, ownership, and a result at the top of each role.
   - 9 templates, all one column, so every one reads cleanly in an applicant tracking system. New: Engineer (a classic tech resume) and Designer (serif, contact on the right, made for design and product roles).
   - Projects, achievements, grouped skills and **bold** words in points.
-  - A score in five parts with the top fixes, and an ATS check of what a hiring system reads. Rules only, no AI.
+  - A score with the top fixes, and an ATS check of what a hiring system reads. Rules only, no AI.
   - Tailor to a pasted job description on the same page.
   - A clean one-page PDF with no browser header or footer.
-  - The page is now in three tabs: Design, Tailor to a job, and Score and ATS.
+  - The page has four tabs: Design, Questions, Tailor, and Score & ATS.
 - **Cover letters.** Seven structures, three tones, three lengths, optional personal details, a letter check and a clean PDF.
 - **People.** Find public profiles with the user's own Brave Search key, and see who works at a company with the user's own Apollo key, as well as Hunter. These are official APIs; nothing is scraped.
 - **Look.** Black, white and greys across the extension.
@@ -45,7 +45,7 @@ FIND JOBS
 • Jobs from 2,000+ companies, including Y Combinator startups and 300+ companies hiring in India
 • Product design, frontend, product management, AI/ML and fullstack, plus backend, mobile, DevOps, QA, security, data, sales, marketing and more
 • Filters for date posted, location, level, job type and salary, and best match first
-• Open any job beside the list: how it fits you, pay, level and the full description
+• Open any job in a side panel: how it fits you, pay, level and the full description
 • Alerts for new matches, and for every new job at companies you follow
 
 APPLY QUEUE
@@ -171,11 +171,11 @@ Jobly helps people find and apply for jobs: it lists recent jobs from company ca
 ## Test instructions (for the reviewer)
 ```
 No sign-in is needed.
-1. Open the popup, finish the welcome tour, and jobs appear. Open the dashboard (popup header icon). On Jobs, click a job card: it opens in the panel on the right.
+1. Open the popup, finish the welcome tour, and jobs appear. Open the dashboard (popup header icon). On Jobs, click a job card: it opens in a side panel.
 2. Profile: press "Set up your profile" and import any PDF resume, or fill in the steps by hand.
 3. Apply queue: on a few job cards press "Add to queue", then open Applications and press Start. Chrome asks for access to just those job sites; allow it. Jobly opens each job in a background tab, fills what it knows and stops. Unanswered questions appear under "Needs your input". Open a tab with "Review and submit" to check the form. Jobly never presses Submit; you may close the tab instead of submitting.
 4. Apply assist: on any application page (for example a Greenhouse or Lever posting), open the popup, go to Apply and press "Start apply assist".
-5. Resume: pick a template on Design, paste any job description on "Tailor to a job" and press "Apply to my resume", then see "Score and ATS". Download PDF saves a clean one-page PDF.
+5. Resume: pick a template on Design, paste any job description on "Tailor" and press "Apply to my resume", then see "Score & ATS". Download PDF saves a clean one-page PDF.
 6. Cover letters, People and Companies work without keys; Hunter, Brave Search, Apollo and Claude are optional and need the reviewer's own keys.
 ```
 

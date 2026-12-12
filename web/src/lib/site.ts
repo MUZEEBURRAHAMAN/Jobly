@@ -1,4 +1,7 @@
 // One place for links and facts used across the site.
+// Off until the email service has its keys (see web/functions/api/digest): then set true, and in extension/src/components/PreferencesView.tsx
+export const DAILY_EMAIL = false;
+
 export const SITE = {
   name: 'Jobly',
   url: 'https://jobly-88t.pages.dev',

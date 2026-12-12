@@ -46,7 +46,7 @@ const slides = [
   },
   {
     file: '4-resume.png', shot: 'resume', eyebrow: 'Resume', title: 'A resume that<br><em>reads cleanly.</em>',
-    text: 'Eight one-column templates, a score with the fixes that matter most, and an ATS check of what a hiring system reads.',
+    text: 'Nine one-column templates, a score with the fixes that matter most, and an ATS check of what a hiring system reads.',
     crop: { x: 244, y: 84, w: 1196, h: 760 }, url: 'Jobly · Resume',
     callout: `<div class="co co-br"><div class="co-label">ATS check</div>
       <ul class="ticks"><li>Name and contact found</li><li>2 positions with dates</li><li>Single column, standard headings</li></ul><div class="co-foot">Checked in your browser, no AI</div></div>`,

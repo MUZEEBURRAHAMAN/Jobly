@@ -1,13 +1,14 @@
 name: Crawl and publish jobs
 
-# Every 4 hours: crawl every company's job board, then publish
+# About every 4 hours: crawl every company's job board, then publish
 #   1. the static job data (backend/app/static_export.py) to the Cloudflare Pages project that the extension,
 #      website and Studio read from (needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets), and
 #   2. the database snapshot the next run starts from (release "snapshot").
 # Each run starts from the previous snapshot, so first-seen dates carry over. Unlimited minutes need a public repo.
 on:
   schedule:
-    - cron: "17 */4 * * *"
+    # GitHub drops and delays scheduled runs, so ask every hour and let the "due" job skip while the data is fresh
+    - cron: "41 * * * *"
   workflow_dispatch: {}
 
 permissions:
@@ -18,7 +19,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      crawl: ${{ steps.age.outputs.crawl }}
+    steps:
+      - id: age
+        env:
+          EVENT: ${{ github.event_name }}
+          DATA_URL: ${{ vars.JOBS_DATA_URL || 'https://jobly-data.pages.dev' }}
+        run: |
+          # A run started by hand always crawls; a scheduled one only when the published data is 3.5 hours old or unreadable
+          made=$(curl -fsS --max-time 30 "$DATA_URL/v1/meta.json?t=$(date +%s)" | jq -r .generated_at || true)
+          age=$(( $(date +%s) - $(date -d "${made:-1970-01-01}" +%s 2>/dev/null || echo 0) ))
+          if [ "$EVENT" = schedule ] && [ "$age" -lt 12600 ]; then crawl=false; else crawl=true; fi
+          echo "Published data is $(( age / 60 )) minutes old; crawl=$crawl"
+          echo "crawl=$crawl" >> "$GITHUB_OUTPUT"
+
   crawl:
+    needs: due
+    if: needs.due.outputs.crawl == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 150
     env:

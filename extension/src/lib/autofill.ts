@@ -22,7 +22,12 @@ export interface ScannedField {
 export interface ScanResult { fields: ScannedField[]; frames: string[] }
 
 export function scanForm(): ScanResult {
-  const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').replace(/[*✱]/g, '').trim();
+  const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').replace(/[*✱]/g, '').trim().replace(/^required\.\s*/i, '');
+  // An icon's fallback text ("SVGs not supported…") is not part of the question
+  const textOf = (el: Element | null | undefined) => {
+    if (!el?.querySelector('svg, style, script, noscript')) return el?.textContent;
+    const copy = el.cloneNode(true) as Element; copy.querySelectorAll('svg, style, script, noscript').forEach((n) => n.remove()); return copy.textContent;
+  };
   // Only fields a person can see get filled. A page that hides fields (tiny, see-through, clipped or moved off the page)
   // to collect details nobody typed gets nothing. File inputs are often hidden behind an "Attach" button, so they pass.
   const visible = (el: Element): boolean => {
@@ -53,17 +58,17 @@ export function scanForm(): ScanResult {
   };
   const labelOf = (el: HTMLElement): string => {
     const id = el.getAttribute('id');
-    if (id) { const l = document.querySelector(`label[for="${CSS.escape(id)}"]`); if (l) return clean(l.textContent); }
+    if (id) { const l = document.querySelector(`label[for="${CSS.escape(id)}"]`); if (l) return clean(textOf(l)); }
     const by = el.getAttribute('aria-labelledby');
-    if (by) { const t = by.split(/\s+/).map((x) => document.getElementById(x)?.textContent ?? '').join(' '); if (clean(t)) return clean(t); }
+    if (by) { const t = by.split(/\s+/).map((x) => textOf(document.getElementById(x)) ?? '').join(' '); if (clean(t)) return clean(t); }
     if (el.getAttribute('aria-label')) return clean(el.getAttribute('aria-label'));
-    const wrap = el.closest('label'); if (wrap) return clean(wrap.textContent);
+    const wrap = el.closest('label'); if (wrap) return clean(textOf(wrap));
     // Hiring systems often put the question in a nearby element rather than a <label>.
     let node: Element | null = el;
     for (let i = 0; i < 4 && node; i++) {
       node = node.parentElement;
       const q = node?.querySelector('label, legend, .application-label, [class*="label" i], [class*="question" i]');
-      if (q && !q.contains(el) && clean(q.textContent)) return clean(q.textContent).slice(0, 200);
+      if (q && !q.contains(el) && clean(textOf(q))) return clean(textOf(q)).slice(0, 200);
     }
     return clean(el.getAttribute('placeholder') || el.getAttribute('name') || '');
   };
@@ -83,7 +88,7 @@ export function scanForm(): ScanResult {
     if (type === 'radio') {
       const name = el.name; if (!name || seenRadio.has(name)) return; seenRadio.add(name);
       const group = Array.from(document.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${CSS.escape(name)}"]`));
-      const legend = el.closest('fieldset')?.querySelector('legend')?.textContent;
+      const legend = textOf(el.closest('fieldset')?.querySelector('legend'));
       const id = `jf${n++}`; group.forEach((r) => r.setAttribute('data-jobly-field', id));
       out.push({ id, label: clean(legend) || labelOf(el.closest('fieldset') as HTMLElement ?? el), kind: 'radio', type, options: group.map((r) => labelOf(r)), required: group.some((r) => r.required) || starred(el), filled: group.some((r) => r.checked) });
       return;

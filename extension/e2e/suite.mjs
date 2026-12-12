@@ -980,6 +980,38 @@ await step('apply queue: opens, finds the form behind Apply, fills, asks, stops 
   await h.ctx.close();
 });
 
+await step('apply queue: a form that takes the file and clears it is filled once, not forever', async () => {
+  const h = await launch(); const store = async (k) => (await h.sw.evaluate((key) => chrome.storage.local.get(key), k))[k];
+  // As Personio and Teamtailor do: the upload is taken and the box replaced; other inputs Jobly skips stay on the page
+  const page = `<html><body><h1>Apply</h1><input style="width:4px;height:4px" name="skipped">
+    <form><label for="fn">First name</label><input id="fn"><label for="ln">Last name</label><input id="ln"><label for="em">Email</label><input id="em" type="email">
+    <label><svg width="8" height="8"><text>SVGs not supported by this browser.</text></svg>Required.I agree to the privacy notice<input type="checkbox" required></label>
+    <div id="up"></div><button>Submit application</button></form><div id="tick"></div>
+    <script>window.uploads = 0;
+      const box = () => { const up = document.getElementById('up'); up.innerHTML = '<label>Resume <input type="file"></label>';
+        up.querySelector('input').onchange = () => { window.uploads++; setTimeout(box, 100); }; };
+      box(); setInterval(() => { document.getElementById('tick').innerHTML = '<i>' + Date.now() + '</i>'; }, 1500);</script></body></html>`;
+  await h.ctx.route('https://apply.example.test/**', (r) => r.fulfill({ contentType: 'text/html', body: page }));
+  const now = new Date().toISOString();
+  await h.sw.evaluate((d) => chrome.storage.local.set(d), {
+    profiles: [{ id: 'p1', label: 'Design', first_name: 'Ada', last_name: 'Lovelace', email: 'ada@example.com', phone: '', location: '', headline: '', summary: '', linkedin: '', github: '', portfolio: '', website: '', work_authorization: '', needs_sponsorship: '', years_experience: '', salary_expectation: '', notice_period: '', skills: '', work: [], education: [], updated_at: now }],
+    activeProfileId: 'p1', resumeFile: { p1: { name: 'ada.pdf', type: 'application/pdf', size: 20, data: 'data:application/pdf;base64,JVBERi0xLjQK' } },
+    applyQueue: [{ id: 'q1', url: 'https://apply.example.test/loop', title: 'Designer', company: 'Initech', location: '', state: 'queued', note: '', needs: [], filled: 0, tabId: null, added_at: now, updated_at: now }],
+  });
+  const d = await open(h, 'options.html', { width: 1280, height: 900 });
+  await d.goto(`chrome-extension://${h.id}/options.html#applications`); await d.getByRole('heading', { name: 'Applications' }).waitFor({ timeout: 8000 });
+  await d.getByRole('button', { name: 'Start 1 application' }).click();
+  const end = Date.now() + 30000; while (Date.now() < end && !['review', 'needs-input'].includes((await store('applyQueue'))[0].state)) await sleep(300);
+  const tab = (await h.ctx.pages()).find((p) => p.url().endsWith('/loop'));
+  await sleep(8000);
+  const uploads = await tab.evaluate(() => window.uploads);
+  const q = (await store('applyQueue'))[0];
+  ok(uploads >= 1 && uploads <= 2, `the resume is attached once, not over and over (${uploads} uploads)`);
+  ok(q.state === 'needs-input' && await tab.inputValue('#fn') === 'Ada', `the queue settles and waits for you (${q.state})`);
+  ok(q.needs.length === 1 && q.needs[0] === 'I agree to the privacy notice', `a question is named without icon text, and consent is left to you (${q.needs.join(' | ')})`);
+  await h.ctx.close();
+});
+
 await step('tailor for a job: requirements, coverage, suggestions, AI with fact check, versions, matched letter', async () => {
   const h = await launch(); const store = async (k) => (await h.sw.evaluate((key) => chrome.storage.local.get(key), k))[k];
   const now = new Date().toISOString();
